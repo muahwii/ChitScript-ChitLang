@@ -1589,6 +1589,7 @@ static std::pair<fs::path, fs::path> DetectActiveModlist() {
     }
     return {fs::path(R"(C:\OpenMW 0.51.0)"), fs::path(R"(C:\OpenMW 0.51.0\openmw.cfg)")};
 }
+#include "chit_simulator.hpp"
 static void RunChitDoctor(const fs::path& modsDir, const fs::path& cfgPath, const fs::path& reportMd = fs::path(), bool forceFull = false, bool autoFix = false) {
     auto t0 = std::chrono::steady_clock::now();
     auto toLowerAscii = [](std::string s) {
@@ -1888,7 +1889,12 @@ logFinding("[DOCTOR MASTER-ORDER] " + c + " loads before its master " + m);
 }
 }
 auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
-std::string summary = "[DOCTOR] Scanned " + std::to_string(filesScanned.load()) + " files (auto-skipped " + std::to_string(filesSkipped.load()) + " verified clean) & " + std::to_string(contents.size()) + " plugins in " + std::to_string(ms) + "ms (" + std::to_string(nThreads) + " threads) | BOMs: " + std::to_string(bomFixed.load()) + " | Casing: " + std::to_string(caseFixed.load()) + " | Dead .omwscripts: " + std::to_string(deadScripts.load()) + " | Context: " + std::to_string(ctxMismatches.load()) + " | Missing require(): " + std::to_string(deadRequires.load()) + " | Master issues: " + std::to_string(masterIssues) + " | Missing content=: " + std::to_string(missingContent) + " | VFS collisions: " + std::to_string(vfsCollisions);
+LuaBugGraph docGraph;
+StrVec docDeepBugs;
+for (const auto& lkv : vfsAllLua) InspectLuaDeepBugs(lkv.second.string(), SlurpBinaryFile(lkv.second), false, docGraph, docDeepBugs);
+FinalizeLuaGraphChecks(docGraph, docDeepBugs);
+for (const auto& db : docDeepBugs) logFinding(db);
+std::string summary = "[DOCTOR] Hidden bugs: " + std::to_string(docDeepBugs.size()) + " | Scanned " + std::to_string(filesScanned.load()) + " files (auto-skipped " + std::to_string(filesSkipped.load()) + " verified clean) & " + std::to_string(contents.size()) + " plugins in " + std::to_string(ms) + "ms (" + std::to_string(nThreads) + " threads) | BOMs: " + std::to_string(bomFixed.load()) + " | Casing: " + std::to_string(caseFixed.load()) + " | Dead .omwscripts: " + std::to_string(deadScripts.load()) + " | Context: " + std::to_string(ctxMismatches.load()) + " | Missing require(): " + std::to_string(deadRequires.load()) + " | Master issues: " + std::to_string(masterIssues) + " | Missing content=: " + std::to_string(missingContent) + " | VFS collisions: " + std::to_string(vfsCollisions);
 std::puts(summary.c_str());
 {
 std::ofstream soutf(snapFile, std::ios::binary);
@@ -1897,7 +1903,7 @@ for (const auto& fn : findings) soutf << fn << "\n";
 soutf << summary << "\n";
 }
 if (!reportMd.empty()) {
-std::string md = "# ChitScript Doctor Audit Report (v8.1.1 (SDK v20))\n\n- Summary: " + summary + "\n\n## Findings\n\n";
+std::string md = "# ChitScript Doctor Audit Report (v8.2.0 (SDK v20))\n\n- Summary: " + summary + "\n\n## Findings\n\n";
 if (findings.empty()) md += "- No issues detected.\n";
 else for (const auto& fn : findings) md += "- " + fn + "\n";
 WriteTextFile(reportMd, md);
@@ -2076,11 +2082,11 @@ int main(int argc, char** argv) {
     try {
         std::string a1 = (argc >= 2) ? argv[1] : "-h";
         if (a1 == "-h" || a1 == "--help") {
-            std::puts("ChitLang Native C++20 Compiler v8.1.1 (SDK v20)\nUsage:\n  chit dev [extra.chit] [mods_dir]\n  chit stats <file.chit>\n  chit bench <file.chit>\n  chit docs [out_md]\n  chit emit <file.chit>\n  chit fmt <file.chit>\n  chit lint <file.chit>\n  chit build <file.chit> [mods_dir]\n  chit new <ModName> [out_dir]\n  chit check <file.chit>\n  chit audit <file.chit>\n  chit pack <file.chit> [out_dir]\n  chit doctor [mods_dir|openmw.cfg] [openmw.cfg] [report.md] [--full] [--fix]\n  chit install [target_dir]\n  chit update\n  chit uninstall\n  chit watch <file.chit> [mods_dir]");
+            std::puts("ChitLang Native C++20 Compiler v8.2.0 (SDK v20)\nUsage:\n  chit dev [extra.chit] [mods_dir]\n  chit stats <file.chit>\n  chit bench <file.chit>\n  chit docs [out_md]\n  chit emit <file.chit>\n  chit fmt <file.chit>\n  chit lint <file.chit>\n  chit build <file.chit> [mods_dir]\n  chit new <ModName> [out_dir]\n  chit check <file.chit>\n  chit audit <file.chit>\n  chit pack <file.chit> [out_dir]\n  chit doctor [mods_dir|openmw.cfg] [openmw.cfg] [report.md] [--full] [--fix]\n  chit install [target_dir]\n  chit update\n  chit uninstall\n  chit watch <file.chit> [mods_dir]");
             return 0;
         }
         fs::path defaultMods = R"(C:\Modlists\NEMAS\mods)";
-        if (a1 == "update") { std::string uUrl = std::string("https:/") + "/https://githubusercontent.com"; std::string ps = "powershell -NoProfile -ExecutionPolicy Bypass -Command \"irm '" + uUrl + "' | iex\""; int rc = std::system(ps.c_str()); return rc == 0 ? 0 : 1; } if (a1 == "uninstall") { std::string ps = "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$d=Join-Path $env:LOCALAPPDATA 'Programs\\ChitScript';if(Test-Path $d){Remove-Item $d -Recurse -Force};$p=[Environment]::GetEnvironmentVariable('Path','User');if($p){$np=($p -split ';'|Where-Object{$_ -and $_ -ne $d})-join ';';[Environment]::SetEnvironmentVariable('Path',$np,'User')};foreach($ld in @([Environment]::GetFolderPath('Desktop'),(Join-Path ([Environment]::GetFolderPath('StartMenu')) 'Programs'))){$s=Join-Path $ld 'Chit Studio.lnk';if(Test-Path $s){Remove-Item $s -Force}};Write-Host '[UNINSTALL] Removed ChitScript cleanly.'\""; std::system(ps.c_str()); return 0; } if (a1 == "install") { wchar_t selfBuf[MAX_PATH]{}; GetModuleFileNameW(nullptr, selfBuf, MAX_PATH); fs::path selfExe(selfBuf); fs::path srcDir = selfExe.parent_path(); const char* localApp = std::getenv("LOCALAPPDATA"); fs::path dstDir = (argc >= 3) ? fs::path(argv[2]) : (localApp ? (fs::path(localApp) / "Programs" / "ChitScript") : fs::path(R"(C:\ChitScript)")); fs::create_directories(dstDir); for (const auto& f : {"chitlang.exe", "ChitScript.exe", "README.md", "CHANGELOG.md", "LICENSE"}) { if (fs::exists(srcDir / f)) fs::copy_file(srcDir / f, dstDir / f, fs::copy_options::overwrite_existing); } if (fs::exists(dstDir / "chitlang.exe")) fs::copy_file(dstDir / "chitlang.exe", dstDir / "chit.exe", fs::copy_options::overwrite_existing); std::string ps = "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$d='" + dstDir.string() + "';$p=[Environment]::GetEnvironmentVariable('Path','User');if($p -notlike '*'+$d+'*'){[Environment]::SetEnvironmentVariable('Path',$p+';'+$d,'User')};$w=New-Object -ComObject WScript.Shell;foreach($ld in @([Environment]::GetFolderPath('Desktop'),(Join-Path ([Environment]::GetFolderPath('StartMenu')) 'Programs'))){$s=$w.CreateShortcut((Join-Path $ld 'Chit Studio.lnk'));$s.TargetPath=(Join-Path $d 'ChitScript.exe');$s.WorkingDirectory=$d;$s.Save()}\""; std::system(ps.c_str()); std::puts(("[INSTALL] Installed Chit Studio & ChitScript v8.1.1 (SDK v20) -> " + dstDir.string() + " (added chit to User PATH + Desktop & Start Menu shortcuts)").c_str()); return 0; } if (a1 == "fmt") {
+        if (a1 == "update") { std::string uUrl = std::string("https:/") + "/https://githubusercontent.com"; std::string ps = "powershell -NoProfile -ExecutionPolicy Bypass -Command \"irm '" + uUrl + "' | iex\""; int rc = std::system(ps.c_str()); return rc == 0 ? 0 : 1; } if (a1 == "uninstall") { std::string ps = "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$d=Join-Path $env:LOCALAPPDATA 'Programs\\ChitScript';if(Test-Path $d){Remove-Item $d -Recurse -Force};$p=[Environment]::GetEnvironmentVariable('Path','User');if($p){$np=($p -split ';'|Where-Object{$_ -and $_ -ne $d})-join ';';[Environment]::SetEnvironmentVariable('Path',$np,'User')};foreach($ld in @([Environment]::GetFolderPath('Desktop'),(Join-Path ([Environment]::GetFolderPath('StartMenu')) 'Programs'))){$s=Join-Path $ld 'Chit Studio.lnk';if(Test-Path $s){Remove-Item $s -Force}};Write-Host '[UNINSTALL] Removed ChitScript cleanly.'\""; std::system(ps.c_str()); return 0; } if (a1 == "install") { wchar_t selfBuf[MAX_PATH]{}; GetModuleFileNameW(nullptr, selfBuf, MAX_PATH); fs::path selfExe(selfBuf); fs::path srcDir = selfExe.parent_path(); const char* localApp = std::getenv("LOCALAPPDATA"); fs::path dstDir = (argc >= 3) ? fs::path(argv[2]) : (localApp ? (fs::path(localApp) / "Programs" / "ChitScript") : fs::path(R"(C:\ChitScript)")); fs::create_directories(dstDir); for (const auto& f : {"chitlang.exe", "ChitScript.exe", "README.md", "CHANGELOG.md", "LICENSE"}) { if (fs::exists(srcDir / f)) fs::copy_file(srcDir / f, dstDir / f, fs::copy_options::overwrite_existing); } if (fs::exists(dstDir / "chitlang.exe")) fs::copy_file(dstDir / "chitlang.exe", dstDir / "chit.exe", fs::copy_options::overwrite_existing); std::string ps = "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$d='" + dstDir.string() + "';$p=[Environment]::GetEnvironmentVariable('Path','User');if($p -notlike '*'+$d+'*'){[Environment]::SetEnvironmentVariable('Path',$p+';'+$d,'User')};$w=New-Object -ComObject WScript.Shell;foreach($ld in @([Environment]::GetFolderPath('Desktop'),(Join-Path ([Environment]::GetFolderPath('StartMenu')) 'Programs'))){$s=$w.CreateShortcut((Join-Path $ld 'Chit Studio.lnk'));$s.TargetPath=(Join-Path $d 'ChitScript.exe');$s.WorkingDirectory=$d;$s.Save()}\""; std::system(ps.c_str()); std::puts(("[INSTALL] Installed Chit Studio & ChitScript v8.2.0 (SDK v20) -> " + dstDir.string() + " (added chit to User PATH + Desktop & Start Menu shortcuts)").c_str()); return 0; } if (a1 == "fmt") {
             if (argc < 3) throw std::runtime_error("Missing <file.chit> argument");
             fs::path src = argv[2];
             if (!fs::exists(src)) throw std::runtime_error("File not found: " + src.string());
@@ -2482,6 +2488,14 @@ on key("G"):
                 }
             }
             bool forceFull = false, autoFix = false; fs::path rep; for (int ai = 3; ai < argc; ++ai) { std::string arg = argv[ai]; if (arg == "--full") forceFull = true; else if (arg == "--fix") autoFix = true; else if (ai >= 4) rep = fs::path(arg); } RunChitDoctor(mods, cfg, rep, forceFull, autoFix);
+        } else if (a1 == "simulate") {
+            if (argc < 3) throw std::runtime_error("Usage: chit simulate candidate_mod_dir [mods_dir] [openmw.cfg] [report.md]");
+            fs::path cand = fs::weakly_canonical(argv[2]);
+            auto [detMods, detCfg] = DetectActiveModlist();
+            fs::path mods = (argc >= 4) ? fs::path(argv[3]) : detMods;
+            fs::path cfg = (argc >= 5) ? fs::path(argv[4]) : detCfg;
+            fs::path rep = (argc >= 6) ? fs::path(argv[5]) : fs::path();
+            RunChitSimulate(cand, mods, cfg, rep);
         } else if (a1 == "watch") {
             if (argc < 3) throw std::runtime_error("Missing <file.chit> argument");
             fs::path src = fs::weakly_canonical(argv[2]);

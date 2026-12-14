@@ -1,3 +1,4 @@
+#include <shlobj.h>
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <objidl.h>
@@ -297,6 +298,7 @@ static LRESULT CALLBACK HealthWizardProc(HWND hDlg, UINT msg, WPARAM wp, LPARAM 
         CreateWindowExA(0, "BUTTON", "Quick Health Scan (0.2s)", WS_CHILD | WS_VISIBLE | BS_OWNERDRAW, 14, 112, 166, 32, hDlg, (HMENU)2003, nullptr, nullptr);
         CreateWindowExA(0, "BUTTON", "Scan && Auto-Fix (--fix)", WS_CHILD | WS_VISIBLE | BS_OWNERDRAW, 188, 112, 166, 32, hDlg, (HMENU)2004, nullptr, nullptr);
         CreateWindowExA(0, "BUTTON", "Deep Full Re-Scan", WS_CHILD | WS_VISIBLE | BS_OWNERDRAW, 362, 112, 134, 32, hDlg, (HMENU)2005, nullptr, nullptr);
+        CreateWindowExA(0, "BUTTON", "Simulate Mod Install (Predict Conflicts Before Installing)...", WS_CHILD | WS_VISIBLE | BS_OWNERDRAW, 14, 152, 482, 32, hDlg, (HMENU)2006, nullptr, nullptr);
         for (const auto& p : st->profiles) SendMessageA(st->hCombo, CB_ADDSTRING, 0, (LPARAM)p.label.c_str());
         if (!st->profiles.empty()) { SendMessageA(st->hCombo, CB_SETCURSEL, 0, 0); SetWindowTextA(st->hLbl, ("Mods: " + st->profiles[0].modsDir.string() + "\nConfig: " + st->profiles[0].cfgPath.string()).c_str()); }
         else SetWindowTextA(st->hLbl, "Click Browse... to select openmw.cfg");
@@ -310,13 +312,44 @@ static LRESULT CALLBACK HealthWizardProc(HWND hDlg, UINT msg, WPARAM wp, LPARAM 
         } else if (id == 2002) {
             char fb[MAX_PATH]{}; OPENFILENAMEA ofn{}; ofn.lStructSize = sizeof(ofn); ofn.hwndOwner = hDlg; ofn.lpstrFilter = "openmw.cfg\0openmw.cfg\0All\0*.*\0"; ofn.lpstrFile = fb; ofn.nMaxFile = MAX_PATH; ofn.Flags = OFN_FILEMUSTEXIST;
             if (GetOpenFileNameA(&ofn)) { st->cCfg = fs::path(fb); fs::path m = st->cCfg.parent_path().parent_path().parent_path() / "mods"; st->cMods = fs::exists(m) ? m : st->cCfg.parent_path(); st->useCustom = true; SetWindowTextA(st->hLbl, ("Mods: " + st->cMods.string() + "\nConfig: " + st->cCfg.string()).c_str()); }
+        } else if (id == 2006) {
+            fs::path mD, cF;
+            if (st->useCustom) { mD = st->cMods; cF = st->cCfg; }
+            else { int i = (int)SendMessageA(st->hCombo, CB_GETCURSEL, 0, 0); if (i >= 0 && i < (int)st->profiles.size()) { mD = st->profiles[i].modsDir; cF = st->profiles[i].cfgPath; } }
+            BROWSEINFOA bi{}; bi.hwndOwner = hDlg; bi.lpszTitle = "Select Candidate Mod Folder to Simulate Installing"; bi.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE;
+            LPITEMIDLIST pidl = SHBrowseForFolderA(&bi);
+            if (pidl && !cF.empty()) {
+                char candPath[MAX_PATH]{};
+                if (SHGetPathFromIDListA(pidl, candPath)) {
+                    fs::path exe = ResolveChitExe(), rep = exe.parent_path() / "CHITSCRIPT_SIMULATE_REPORT.md";
+                    std::string cmd = "\"" + exe.string() + "\" simulate \"" + std::string(candPath) + "\" \"" + mD.string() + "\" \"" + cF.string() + "\" \"" + rep.string() + "\"";
+                    AppendLog("> " + cmd);
+                    SECURITY_ATTRIBUTES sa{ sizeof(sa), nullptr, TRUE }; HANDLE hR = nullptr, hW = nullptr;
+                    if (CreatePipe(&hR, &hW, &sa, 0)) {
+                        SetHandleInformation(hR, HANDLE_FLAG_INHERIT, 0);
+                        STARTUPINFOA si{}; si.cb = sizeof(si); si.dwFlags = STARTF_USESTDHANDLES | STARTF_USESHOWWINDOW; si.wShowWindow = SW_HIDE; si.hStdOutput = hW; si.hStdError = hW;
+                        PROCESS_INFORMATION pi{}; std::vector<char> cb(cmd.begin(), cmd.end()); cb.push_back('\0'); std::string out;
+                        if (CreateProcessA(nullptr, cb.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW | DETACHED_PROCESS, nullptr, nullptr, &si, &pi)) {
+                            CloseHandle(hW); char buf[512]; DWORD n = 0;
+                            while (ReadFile(hR, buf, sizeof(buf) - 1, &n, nullptr) && n > 0) { buf[n] = '\0'; out += buf; }
+                            WaitForSingleObject(pi.hProcess, 30000); CloseHandle(pi.hProcess); CloseHandle(pi.hThread);
+                            if (!out.empty()) AppendLog(out);
+                        } else CloseHandle(hW);
+                        CloseHandle(hR);
+                        size_t sp = out.find("[SIMULATE]");
+                        MessageBoxA(hDlg, (sp != std::string::npos ? out.substr(sp) : "Simulation complete. See Output Log & CHITSCRIPT_SIMULATE_REPORT.md.").c_str(), "ChitScript Predictive Conflict Simulator", MB_OK | MB_ICONINFORMATION);
+                    }
+                }
+                CoTaskMemFree(pidl);
+                st->done = true; DestroyWindow(hDlg);
+            }
         } else if (id == 2003 || id == 2004 || id == 2005) {
             fs::path mD, cF;
             if (st->useCustom) { mD = st->cMods; cF = st->cCfg; }
             else { int i = (int)SendMessageA(st->hCombo, CB_GETCURSEL, 0, 0); if (i >= 0 && i < (int)st->profiles.size()) { mD = st->profiles[i].modsDir; cF = st->profiles[i].cfgPath; } }
             if (!cF.empty()) {
                 std::string out = RunDoctorProcess(mD, cF, (id == 2004) ? " --fix" : ((id == 2005) ? " --full" : ""));
-                size_t sp = out.rfind("[DOCTOR] Scanned");
+                size_t sp = out.rfind("[DOCTOR]");
                 MessageBoxA(hDlg, (sp != std::string::npos ? out.substr(sp) : "Scan complete. See Output Log & CHITSCRIPT_DOCTOR_REPORT.md.").c_str(), "ChitScript Modlist Health Check", MB_OK | MB_ICONINFORMATION);
                 st->done = true; DestroyWindow(hDlg);
             }
@@ -327,7 +360,7 @@ static LRESULT CALLBACK HealthWizardProc(HWND hDlg, UINT msg, WPARAM wp, LPARAM 
 [[maybe_unused]] static void ShowModlistHealthWizard(HWND parent) {
     WNDCLASSA wc{}; wc.lpfnWndProc = HealthWizardProc; wc.hInstance = GetModuleHandleA(nullptr); wc.lpszClassName = "ChitHealthWizardDlg"; wc.hbrBackground = CreateSolidBrush(RGB(13, 17, 23));
     RegisterClassA(&wc); HealthWizardState st; st.profiles = EnumerateOpenMWProfiles();
-    RECT rc{}; GetWindowRect(parent, &rc); int w = 520, h = 195;
+    RECT rc{}; GetWindowRect(parent, &rc); int w = 520, h = 238;
     EnableWindow(parent, FALSE);
     CreateWindowExA(WS_EX_DLGMODALFRAME, "ChitHealthWizardDlg", "ChitScript - One-Click Modlist Health Check", WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_VISIBLE, rc.left + ((rc.right - rc.left) - w) / 2, rc.top + ((rc.bottom - rc.top) - h) / 2, w, h, parent, nullptr, wc.hInstance, &st);
     MSG msg{}; while (!st.done && GetMessageA(&msg, nullptr, 0, 0)) { TranslateMessage(&msg); DispatchMessageA(&msg); }
@@ -481,7 +514,7 @@ static void UpdateCursorStatus() {
     SendMessageA(g_hCode, EM_EXGETSEL, 0, (LPARAM)&cr);
     LRESULT ln = SendMessageA(g_hCode, EM_EXLINEFROMCHAR, 0, (LPARAM)cr.cpMin);
     LRESULT lineStart = SendMessageA(g_hCode, EM_LINEINDEX, (WPARAM)ln, 0);
-    std::string st = "  Ln " + std::to_string((long)ln + 1) + ", Col " + std::to_string((long)(cr.cpMin - lineStart) + 1) + "   |   ChitLang v8.1.1 (SDK v20) (Pure C++20)   |   Ctrl+S Save | Ctrl+F Find | Ctrl+L Lint | F5 Build & Launch";
+    std::string st = "  Ln " + std::to_string((long)ln + 1) + ", Col " + std::to_string((long)(cr.cpMin - lineStart) + 1) + "   |   ChitLang v8.2.0 (SDK v20) (Pure C++20)   |   Ctrl+S Save | Ctrl+F Find | Ctrl+L Lint | F5 Build & Launch";
     SetWindowTextA(g_hStatus, st.c_str());
 }
 
@@ -612,7 +645,7 @@ static void SwitchNavPage(HWND hWnd, int page) {
 }
 
 static void ParseScanSummaryForUser(const std::string& out, bool wasFix) {
-    size_t sp = out.rfind("[DOCTOR] Scanned");
+    size_t sp = out.rfind("[DOCTOR]");
     if (sp == std::string::npos) { g_scanHeadline = wasFix ? "Auto-Fix complete!" : "Scan complete!"; g_scanDetail = "Click 'Open Report' below to inspect your full modlist audit."; return; }
     std::string line = out.substr(sp); size_t nl = line.find_first_of("\r\n"); if (nl != std::string::npos) line = line.substr(0, nl);
     g_lastHealthSummary = line;
@@ -864,7 +897,7 @@ return DefWindowProcA(hWnd, msg, wParam, lParam);
     wc.lpszClassName = "ChitScriptNativeGuiClass";
     RegisterClassExA(&wc);
 
-    g_hWnd = CreateWindowExA(0, wc.lpszClassName, "Chit Studio v8.1.1 (SDK v20) — OpenMW Modlist Health & ChitScript IDE",
+    g_hWnd = CreateWindowExA(0, wc.lpszClassName, "Chit Studio v8.2.0 (SDK v20) — OpenMW Modlist Health & ChitScript IDE",
         WS_POPUP | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_CLIPCHILDREN, CW_USEDEFAULT, CW_USEDEFAULT, 1040, 740, nullptr, nullptr, hInst, nullptr);
     ShowWindow(g_hWnd, nCmdShow);
     UpdateWindow(g_hWnd);
