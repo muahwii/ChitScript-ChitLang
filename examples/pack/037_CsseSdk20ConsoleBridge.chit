@@ -1,0 +1,12 @@
+﻿mod "037_CsseSdk20ConsoleBridge" version "1.0.0"
+import csse, ui
+
+on init:
+    let sdk = csse.sdk_version()
+    let ver = csse.ver()
+    let pcalls, states = csse.lua_stats()
+    if sdk >= 20:
+        toast "CSSE SDK v{sdk} Online", "{ver} ({states} states)"
+
+on key("F10"):
+    toast "CSSE Console Commands", "{csse.help()}"

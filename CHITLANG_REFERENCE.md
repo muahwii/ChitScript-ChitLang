@@ -27,3 +27,9 @@
 - `player.hp`, `player.max_hp`, `player.magicka`, `player.max_magicka`, `player.fatigue`, `player.max_fatigue`
 - `player.level`, `player.sneaking`, `player.running`, `player.pos`, `player.cell`, `player.forward`
 - `ray.hit`, `ray.actor`, `ray.pos`, `ray.dist`
+
+## CSSE SDK v20 Additions (use csse)
+- csse.exec_console(cmd) — Executes a registered CSSE console command (csse_ver, csse_help, or plugin commands) via OpenMW_EngineHooks and returns the reply string.
+- csse.lua_stats() — Returns (pcalls, active_states) from the LuaJIT C-VM bridge.
+- csse.ver() — Shortcut for csse.exec_console("csse_ver").
+- csse.help() — Shortcut for csse.exec_console("csse_help").

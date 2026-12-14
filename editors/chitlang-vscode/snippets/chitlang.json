@@ -40,4 +40,15 @@
     ],
     "description": "Bind a key press handler with crosshair raycast"
   }
+,
+  "CSSE Exec Console (SDK v20)": {
+    "prefix": "csse.exec_console",
+    "body": ["let  = csse.exec_console(\"\")"],
+    "description": "Execute a CSSE SDK v20 console command from Lua"
+  },
+  "CSSE Lua Stats (SDK v20)": {
+    "prefix": "csse.lua_stats",
+    "body": ["let ,  = csse.lua_stats()"],
+    "description": "Query CSSE SDK v20 LuaJIT pcall and state telemetry"
+  }
 }
