@@ -2583,7 +2583,7 @@ on key("G"):
             std::puts(("[OK] Packaged Nexus release -> " + zipPath.string()).c_str());
         } else if (a1 == "dev") {
             std::puts("[DEV] Closing any running openmw.exe before build...");
-            std::system("taskkill /F /IM openmw.exe >nul 2>&1");
+            { int _rc = std::system("taskkill /F /IM openmw.exe >nul 2>&1"); (void)_rc; }
             std::this_thread::sleep_for(std::chrono::milliseconds(400));
             fs::path mods = (argc >= 4) ? fs::path(argv[3]) : defaultMods;
             std::vector<fs::path> targets = {
@@ -2603,7 +2603,7 @@ on key("G"):
             fs::path cfg(R"(C:\Modlists\NEMAS\profiles\NEMAS\openmw.cfg)");
             bool forceFull = false, autoFix = false; fs::path rep; for (int ai = 3; ai < argc; ++ai) { std::string arg = argv[ai]; if (arg == "--full") forceFull = true; else if (arg == "--fix") autoFix = true; else if (ai >= 4) rep = fs::path(arg); } RunChitDoctor(mods, cfg, rep, forceFull, autoFix);
             std::puts("[DEV] Launching OpenMW 0.51.0 (DEv windowed profile)...");
-            std::system("powershell -NoProfile -Command \"Start-Process 'C:\\OpenMW 0.51.0\\openmw.exe' -ArgumentList '--replace=config','--config=\\\"C:\\Morrowind Remastered\\profiles\\DEv\\\"' -WorkingDirectory 'C:\\OpenMW 0.51.0'\"");
+            { int _rc = std::system("powershell -NoProfile -Command \"Start-Process 'C:\\OpenMW 0.51.0\\openmw.exe' -ArgumentList '--replace=config','--config=\\\"C:\\Morrowind Remastered\\profiles\\DEv\\\"' -WorkingDirectory 'C:\\OpenMW 0.51.0'\""); (void)_rc; }
             std::this_thread::sleep_for(std::chrono::seconds(7));
             fs::path omwLog(R"(C:\Morrowind Remastered\profiles\DEv\openmw.log)");
             size_t errCount = 0;
@@ -2622,7 +2622,7 @@ on key("G"):
             }
         } else if (a1 == "build") {
             if (argc < 3) throw std::runtime_error("Missing <file.chit> argument");
-            std::system("taskkill /F /IM openmw.exe >nul 2>&1");
+            { int _rc = std::system("taskkill /F /IM openmw.exe >nul 2>&1"); (void)_rc; }
             fs::path src = argv[2];
             fs::path mods = (argc >= 4) ? fs::path(argv[3]) : defaultMods;
             fs::path outRoot = BuildChitFile(src, mods);
