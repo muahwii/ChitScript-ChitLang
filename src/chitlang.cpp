@@ -4,7 +4,12 @@
 #define NOMINMAX
 #endif
 #ifdef _WIN32
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include <unistd.h>
+#include <limits.h>
+#endif
 #else
 #include <unistd.h>
 #include <limits.h>
