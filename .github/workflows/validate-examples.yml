@@ -7,16 +7,30 @@ on:
     branches: [ main ]
 
 jobs:
-  validate:
+  validate-windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Compile ChitLang C++20 Compiler
+      - name: Compile ChitLang C++20 Compiler (Windows)
         run: g++ -std=c++20 -O2 -Wall -Wextra -Werror src/chitlang.cpp -o chitlang.exe
       - name: Validate All ChitLang & CSSE Examples
         run: ./chitlang.exe validate-all examples/pack VALIDATION_REPORT.md
       - name: Upload Validation Report
         uses: actions/upload-artifact@v4
         with:
-          name: validation-report
+          name: validation-report-win64
+          path: VALIDATION_REPORT.md
+
+  validate-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile ChitLang C++20 Compiler (Linux)
+        run: g++ -std=c++20 -O2 -Wall -Wextra -Werror -pthread src/chitlang.cpp -o chitlang
+      - name: Validate All ChitLang & CSSE Examples
+        run: ./chitlang validate-all examples/pack VALIDATION_REPORT.md
+      - name: Upload Validation Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-report-linux-x64
           path: VALIDATION_REPORT.md

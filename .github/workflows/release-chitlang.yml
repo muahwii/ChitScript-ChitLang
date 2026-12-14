@@ -1,4 +1,4 @@
-name: Release ChitLang & ChitScript Win64 (Pure C++20)
+name: Release ChitLang & ChitScript (Win64 + Linux x64)
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  build-and-release:
+  build-windows:
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -30,10 +30,10 @@ jobs:
           ./dist/chitlang.exe lint examples_kinetic_feel.chit
           ./dist/chitlang.exe audit examples_kinetic_feel.chit
 
-      - name: Package release archive & SHA256SUMS
+      - name: Package Win64 release archive
         shell: pwsh
         run: |
-          $tag = if ($env:GITHUB_REF_NAME -match '^v') { $env:GITHUB_REF_NAME } else { 'v2.11.0' }
+          $tag = if ($env:GITHUB_REF_NAME -match '^v') { $env:GITHUB_REF_NAME } else { 'v8.2.0' }
           $stage = "release_stage/ChitLang-$tag-win64"
           New-Item -ItemType Directory -Force -Path "$stage/examples", "$stage/editors" | Out-Null
           Copy-Item dist/chitlang.exe "$stage/chitlang.exe"
@@ -44,12 +44,70 @@ jobs:
           $zipPath = "dist/ChitLang-$tag-win64.zip"
           Compress-Archive -Path "$stage/*" -DestinationPath $zipPath -Force
           $hash = (Get-FileHash $zipPath -Algorithm SHA256).Hash.ToLower()
-          "$hash  ChitLang-$tag-win64.zip" | Out-File -FilePath dist/SHA256SUMS.txt -Encoding ascii
+          "$hash  ChitLang-$tag-win64.zip" | Out-File -FilePath dist/SHA256SUMS-win64.txt -Encoding ascii
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-win64
+          path: |
+            dist/ChitLang-*-win64.zip
+            dist/SHA256SUMS-win64.txt
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile chitlang & chit (C++20 Linux x64)
+        run: |
+          mkdir -p dist
+          g++ -std=c++20 -O2 -Wall -Wextra -Werror -pthread -s src/chitlang.cpp -o dist/chitlang
+          cp dist/chitlang dist/chit
+
+      - name: Smoke-test chitlang on Linux
+        run: |
+          ./dist/chitlang -h
+          ./dist/chitlang lint examples_kinetic_feel.chit
+          ./dist/chitlang audit examples_kinetic_feel.chit
+          ./dist/chitlang validate-all examples/pack dist/VALIDATION_REPORT_LINUX.md
+
+      - name: Package Linux x64 release archive
+        run: |
+          TAG="${GITHUB_REF_NAME:-v8.2.0}"
+          STAGE="release_stage/ChitLang-${TAG}-linux-x64"
+          mkdir -p "${STAGE}/examples" "${STAGE}/editors"
+          cp dist/chitlang "${STAGE}/chitlang"
+          cp dist/chit "${STAGE}/chit"
+          chmod +x "${STAGE}/chitlang" "${STAGE}/chit"
+          cp examples_kinetic_feel.chit "${STAGE}/examples/examples_kinetic_feel.chit"
+          cp -r editors/chitlang-vscode "${STAGE}/editors/chitlang-vscode"
+          for f in README.md CHANGELOG.md LICENSE; do [ -f "$f" ] && cp "$f" "${STAGE}/"; done
+          tar -czf "dist/ChitLang-${TAG}-linux-x64.tar.gz" -C release_stage "ChitLang-${TAG}-linux-x64"
+          (cd dist && sha256sum "ChitLang-${TAG}-linux-x64.tar.gz" > SHA256SUMS-linux-x64.txt)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-linux-x64
+          path: |
+            dist/ChitLang-*-linux-x64.tar.gz
+            dist/SHA256SUMS-linux-x64.txt
+
+  publish-release:
+    needs: [build-windows, build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Merge SHA256SUMS
+        run: cat artifacts/SHA256SUMS-*.txt > artifacts/SHA256SUMS.txt
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/ChitLang-*-win64.zip
-            dist/SHA256SUMS.txt
+            artifacts/ChitLang-*-win64.zip
+            artifacts/ChitLang-*-linux-x64.tar.gz
+            artifacts/SHA256SUMS.txt
           generate_release_notes: true

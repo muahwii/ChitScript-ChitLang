@@ -1113,10 +1113,10 @@ static std::vector<std::string> CompileStmts(const std::vector<LineItem>& items,
             std::string v = m[1], op = m[2], rhs = TranspileExpr(m[3]);
             std::string tv = stateVars.count(v) ? ("_state." + v) : v;
             out.push_back(luaInd + tv + " = " + tv + " " + op[0] + " (" + rhs + ")");
-        } else if (std::regex_match(s, m, std::regex(R"RX(^([A-Za-z_]\w*)\s*=\s*(.+)$)RX"))) {
-            std::string v = m[1], rhs = TranspileExpr(m[2]);
-            if (stateVars.count(v)) out.push_back(luaInd + "_state." + v + " = " + rhs);
-            else out.push_back(luaInd + "local " + v + " = " + rhs);
+        } else if (std::regex_match(s, m, std::regex(R"RX(^(?:let\s+)?([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)\s*=\s*(.+)$)RX"))) {
+            std::string lhs = m[1], rhs = TranspileExpr(m[2]);
+            if (lhs.find(',') == std::string::npos && stateVars.count(lhs)) out.push_back(luaInd + "_state." + lhs + " = " + rhs);
+            else out.push_back(luaInd + "local " + lhs + " = " + rhs);
         } else {
             out.push_back(luaInd + TranspileExpr(s));
         }
@@ -1489,6 +1489,7 @@ static inline bool EndsWithExtI(const wchar_t* name, size_t len, const wchar_t* 
     }
     return true;
 }
+#ifdef _WIN32
 static void FastWalkModTreeOpt(const std::wstring& rootDir, const std::wstring& relPrefix, ThreadWalkResult& out) {
     WIN32_FIND_DATAW ffd;
     std::wstring pattern = rootDir + L"\\*";
@@ -1589,6 +1590,95 @@ static std::pair<fs::path, fs::path> DetectActiveModlist() {
     }
     return {fs::path(R"(C:\OpenMW 0.51.0)"), fs::path(R"(C:\OpenMW 0.51.0\openmw.cfg)")};
 }
+
+#else
+static void FastWalkModTreeOpt(const std::wstring& rootDir, const std::wstring& relPrefix, ThreadWalkResult& out) {
+    fs::path rootPath(rootDir);
+    std::error_code ec;
+    for (const auto& entry : fs::directory_iterator(rootPath, fs::directory_options::skip_permission_denied, ec)) {
+        fs::path p = entry.path();
+        std::wstring fn = p.filename().wstring();
+        if (fn == L"." || fn == L"..") continue;
+        std::wstring rel = relPrefix.empty() ? fn : (relPrefix + L"/" + fn);
+        if (entry.is_directory(ec)) {
+            std::string lowDir = p.filename().string();
+            for (char& c : lowDir) c = (char)std::tolower((unsigned char)c);
+            if (lowDir != ".bin" && lowDir != ".git" && lowDir != "mwse" && lowDir != "legacy" && lowDir != "examples") {
+                FastWalkModTreeOpt(p.wstring(), rel, out);
+            }
+        } else if (entry.is_regular_file(ec)) {
+            out.vfsHashes.emplace_back(Fnv1a64W(rel, true), Fnv1a64W(rel, false));
+            bool isTop = relPrefix.empty();
+            bool isLua = EndsWithExtI(fn.c_str(), fn.size(), L".lua", 4);
+            bool isOmw = !isLua && EndsWithExtI(fn.c_str(), fn.size(), L".omwscripts", 11);
+            bool isYml = !isLua && !isOmw && (EndsWithExtI(fn.c_str(), fn.size(), L".yaml", 5) || EndsWithExtI(fn.c_str(), fn.size(), L".yml", 4));
+            if (isTop || isLua || isOmw || isYml) {
+                std::string lowRel = fs::path(rel).generic_string();
+                for (char& c : lowRel) c = (char)std::tolower((unsigned char)c);
+                if (isTop) {
+                    std::string lowName = p.filename().string();
+                    for (char& c : lowName) c = (char)std::tolower((unsigned char)c);
+                    out.topLevel.emplace_back(std::move(lowName), p);
+                }
+                if (isLua) out.allLua.emplace_back(std::move(lowRel), p);
+                if (isLua || isOmw || isYml) {
+                    uint64_t sz = (uint64_t)entry.file_size(ec);
+                    auto ftime = entry.last_write_time(ec).time_since_epoch().count();
+                    out.scripts.push_back(WalkedFile{p.wstring(), std::move(rel), sz, (uint64_t)ftime});
+                }
+            }
+        }
+    }
+}
+static bool FastFixHandlerCasing(std::string& s) {
+    static const char* kNames[] = {"Update", "KeyPress", "Save", "Load", "Active", "Inactive"};
+    bool changed = false;
+    size_t pos = 0;
+    while ((pos = s.find("On", pos)) != std::string::npos) {
+        if (pos > 0 && (std::isalnum((unsigned char)s[pos - 1]) || s[pos - 1] == '_')) { pos += 2; continue; }
+        bool matched = false;
+        for (const char* kw : kNames) {
+            size_t len = std::strlen(kw);
+            if (s.compare(pos + 2, len, kw) == 0) {
+                char after = (pos + 2 + len < s.size()) ? s[pos + 2 + len] : '\0';
+                if (!std::isalnum((unsigned char)after) && after != '_') {
+                    s[pos] = 'o';
+                    changed = true;
+                    pos += 2 + len;
+                    matched = true;
+                    break;
+                }
+            }
+        }
+        if (!matched) pos += 2;
+    }
+    return changed;
+}
+static std::pair<fs::path, fs::path> DetectActiveModlist() {
+    const char* home = std::getenv("HOME");
+    fs::path h = home ? fs::path(home) : fs::path("/tmp");
+    std::vector<fs::path> roots = { h / "Modlists", h / "Games", fs::path("/opt/Modlists") };
+    for (const auto& r : roots) {
+        if (!fs::exists(r) || !fs::is_directory(r)) continue;
+        for (const auto& entry : fs::directory_iterator(r, fs::directory_options::skip_permission_denied)) {
+            if (!entry.is_directory()) continue;
+            fs::path mDir = entry.path() / "mods";
+            fs::path pDir = entry.path() / "profiles";
+            if (fs::exists(mDir) && fs::exists(pDir)) {
+                for (const auto& prof : fs::directory_iterator(pDir, fs::directory_options::skip_permission_denied)) {
+                    fs::path cfg = prof.path() / "openmw.cfg";
+                    if (fs::exists(cfg)) return {mDir, cfg};
+                }
+            }
+        }
+    }
+    fs::path nativeCfg = h / ".config" / "openmw" / "openmw.cfg";
+    if (fs::exists(nativeCfg)) return {h / ".local" / "share" / "openmw" / "data", nativeCfg};
+    fs::path deckCfg = h / ".var" / "app" / "org.openmw.OpenMW" / "config" / "openmw" / "openmw.cfg";
+    if (fs::exists(deckCfg)) return {h / ".var" / "app" / "org.openmw.OpenMW" / "data" / "openmw" / "data", deckCfg};
+    return {h / ".local" / "share" / "openmw" / "data", nativeCfg};
+}
+#endif
 #include "chit_simulator.hpp"
 static void RunChitDoctor(const fs::path& modsDir, const fs::path& cfgPath, const fs::path& reportMd = fs::path(), bool forceFull = false, bool autoFix = false) {
     auto t0 = std::chrono::steady_clock::now();
@@ -1930,6 +2020,7 @@ std::puts(("[DOCTOR] Wrote Markdown report -> " + reportMd.string()).c_str());
         "package.preload['openmw.ui'] = function() return { showMessage=function() end, create=function() return {destroy=function() end} end, content=function(t) return t end, texture=function() return {} end, TYPE={Text=1,Image=2}, layers={} } end\n"
         "package.preload['openmw.input'] = function() return { KEY=setmetatable({},{__index=function(_,k) return k end}) } end\n"
         "package.preload['openmw.interfaces'] = function() return { OpenMWNative={ getRealFps=function() return 120 end, sendCommand=function() end, rumble=function() end, hitstop=function() end, showOverlayBanner=function() end }, UI={ setHudVisibility=function() end } } end\n"
+        "_G.csse = setmetatable({ sdk_version=function() return 20 end, ver=function() return 'v2.24.1' end, get_version=function() return 'v2.24.1' end, lua_stats=function() return 12, 4 end, help=function() return 'exec_console lua_stats ver help' end, exec_console=function() return true end }, { __index=function() return function() return 0 end end })\n"
         "package.preload['openmw.async'] = function() return { newUnsavableSimulationTimer=function(_, fn) if fn then fn() end end } end\n"
         "package.preload['openmw.ambient'] = function() return { playSound=function() end, streamMusic=function() end, stopMusic=function() end } end\n"
         "package.preload['openmw.postprocessing'] = function() return { load=function() return {enable=function() end, disable=function() end, setFloat=function() end} end } end\n"
