@@ -2202,7 +2202,7 @@ int main(int argc, char** argv) {
     try {
         std::string a1 = (argc >= 2) ? argv[1] : "-h";
         if (a1 == "-h" || a1 == "--help") {
-            std::puts("ChitLang Native C++20 Compiler v8.2.0 (SDK v20)\nUsage:\n  chit dev [extra.chit] [mods_dir]\n  chit stats <file.chit>\n  chit bench <file.chit>\n  chit docs [out_md]\n  chit emit <file.chit>\n  chit fmt <file.chit>\n  chit lint <file.chit>\n  chit build <file.chit> [mods_dir]\n  chit new <ModName> [out_dir]\n  chit check <file.chit>\n  chit audit <file.chit>\n  chit pack <file.chit> [out_dir]\n  chit doctor [mods_dir|openmw.cfg] [openmw.cfg] [report.md] [--full] [--fix]\n  chit install [target_dir]\n  chit update\n  chit uninstall\n  chit watch <file.chit> [mods_dir]");
+            std::puts("ChitLang Native C++20 Compiler v8.2.0 (SDK v20)\nUsage:\n  chit dev [extra.chit] [mods_dir]\n  chit stats <file.chit>\n  chit bench <file.chit>\n  chit docs [out_md]\n  chit emit <file.chit>\n  chit fmt <file.chit>\n  chit lint <file.chit>\n  chit build <file.chit> [mods_dir]\n  chit new <ModName> [out_dir]\n  chit check <file.chit>\n  chit audit <file.chit>\n  chit pack <file.chit> [out_dir]\n  chit doctor [mods_dir|openmw.cfg] [openmw.cfg] [report.md] [--full] [--fix]\n  chit profile [mods_dir] [openmw.cfg] [report.md]\n  chit synth-patch [mods_dir] [openmw.cfg] [out_dir]\n  chit optimize [mods_dir] [openmw.cfg] [out_dir] [--apply|--rollback]\n  chit install [target_dir]\n  chit update\n  chit uninstall\n  chit watch <file.chit> [mods_dir]");
             return 0;
         }
         fs::path defaultMods = R"(C:\Modlists\NEMAS\mods)";
@@ -2640,6 +2640,29 @@ on key("G"):
                 }
             }
             bool forceFull = false, autoFix = false; fs::path rep; for (int ai = 3; ai < argc; ++ai) { std::string arg = argv[ai]; if (arg == "--full") forceFull = true; else if (arg == "--fix") autoFix = true; else if (ai >= 4) rep = fs::path(arg); } RunChitDoctor(mods, cfg, rep, forceFull, autoFix);
+        } else if (a1 == "optimize") {
+            auto [detMods, detCfg] = DetectActiveModlist();
+            fs::path mods = detMods, cfg = detCfg, outD = fs::current_path();
+            bool applyCfg = false, rollback = false;
+            int posIdx = 0;
+            for (int ai = 2; ai < argc; ++ai) {
+                std::string arg = argv[ai];
+                if (arg == "--apply") applyCfg = true;
+                else if (arg == "--rollback") rollback = true;
+                else {
+                    if (posIdx == 0) mods = fs::path(arg);
+                    else if (posIdx == 1) cfg = fs::path(arg);
+                    else if (posIdx == 2) outD = fs::path(arg);
+                    posIdx++;
+                }
+            }
+            RunChitOptimize(mods, cfg, outD, applyCfg, rollback);
+        } else if (a1 == "profile") {
+            auto [detMods, detCfg] = DetectActiveModlist();
+            RunChitProfile((argc >= 3) ? fs::path(argv[2]) : detMods, (argc >= 4) ? fs::path(argv[3]) : detCfg, (argc >= 5) ? fs::path(argv[4]) : fs::path());
+        } else if (a1 == "synth-patch") {
+            auto [detMods, detCfg] = DetectActiveModlist();
+            RunChitSynthPatch((argc >= 3) ? fs::path(argv[2]) : detMods, (argc >= 4) ? fs::path(argv[3]) : detCfg, (argc >= 5) ? fs::path(argv[4]) : fs::current_path());
         } else if (a1 == "simulate") {
             if (argc < 3) throw std::runtime_error("Usage: chit simulate candidate_mod_dir [mods_dir] [openmw.cfg] [report.md]");
             fs::path cand = fs::weakly_canonical(argv[2]);

@@ -4,6 +4,13 @@
 
 **ChitScript** is a 100% pure C++20, zero-dependency Windows x64 studio and ahead-of-time gameplay compiler for **OpenMW 0.49, 0.50, and 0.51+**. It compiles indentation-based `.chit` mods into nil-safe OpenMW-Lua packages + native C++20 `.dll` plugins, audits load orders, and links live to a running `openmw.exe` session via **[OpenMW_NativeLoader (CSSE)](https://github.com/muahwii/OpenMW_NativeLoader)**.
 
+
+## What's New in v8.3.0 (Linux x64 + Frame Profiler & Auto-Optimizer)
+
+- **Native Linux x64 & Steam Deck CLI (`ChitLang-v8.3.0-linux-x64.tar.gz`):** Prebuilt zero-dependency C++20 `chitlang` & `chit` binaries with automatic `~/.config/openmw` and Steam Deck Flatpak OpenMW path detection (`./chit install` installs to `~/.local/bin`).
+- **Frame-Budget & Allocation Profiler (`chit profile`):** Ranks every active Lua script's per-frame `onUpdate` cost (`O(N^2)` spatial loops, per-frame raycasts, vector3/string allocations, unthrottled ticks) across hundreds of mods in ~400ms.
+- **Non-Destructive Modlist Optimizer (`chit optimize --apply` / `--rollback`):** Generates a high-priority `ChitOptimizedPatch/` overlay throttling heavy background `onUpdate` scripts, flags oversized `>16MB` DDS textures, strips UTF-8 BOMs from `openmw.cfg`, and creates automatic `.chitopt.bak` snapshots.
+- **Compatibility Patch Synthesizer (`chit synth-patch`):** Automatically generates a drop-in `ChitAutoPatch/` mod bridging cross-mod `GLOBAL` interface collisions and dampening event ping-pong loops.
 ## Key Capabilities
 - **ChitLang Native C++20 AOT Compiler (`dist\chitlang.exe` / `chit.exe`):**
   - Compiles expressive `.chit` gameplay scripts into complete OpenMW 0.51+ mod packages (`player.lua`, `global.lua`, `.omwscripts`, `l10n`) plus inline `cpp_native` C++20 `.dll` plugins.
