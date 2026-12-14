@@ -1603,7 +1603,7 @@ static void FastWalkModTreeOpt(const std::wstring& rootDir, const std::wstring& 
         if (entry.is_directory(ec)) {
             std::string lowDir = p.filename().string();
             for (char& c : lowDir) c = (char)std::tolower((unsigned char)c);
-            if (lowDir != ".bin" && lowDir != ".git" && lowDir != "mwse" && lowDir != "legacy" && lowDir != "examples") {
+            if (lowDir != "$recycle.bin" && lowDir != ".git" && lowDir != "mwse" && lowDir != "legacy" && lowDir != "examples") {
                 FastWalkModTreeOpt(p.wstring(), rel, out);
             }
         } else if (entry.is_regular_file(ec)) {
@@ -1690,6 +1690,7 @@ static void RunChitDoctor(const fs::path& modsDir, const fs::path& cfgPath, cons
     modFolders.reserve(2500);
     uint64_t treeSig = 14695981039346656037ULL;
     auto hashMix = [&treeSig](uint64_t v) { treeSig ^= v; treeSig *= 1099511628211ULL; };
+#ifdef _WIN32
     if (fs::exists(modsDir)) {
         WIN32_FIND_DATAW mfd;
         HANDLE hMod = FindFirstFileExW((modsDir.wstring() + L"\\*").c_str(), FindExInfoBasic, &mfd, FindExSearchNameMatch, nullptr, FIND_FIRST_EX_LARGE_FETCH);
@@ -1711,6 +1712,24 @@ static void RunChitDoctor(const fs::path& modsDir, const fs::path& cfgPath, cons
             hashMix(((uint64_t)fad.ftLastWriteTime.dwHighDateTime << 32) | fad.ftLastWriteTime.dwLowDateTime);
         }
     }
+#else
+    if (fs::exists(modsDir)) {
+        std::error_code ec;
+        for (const auto& entry : fs::directory_iterator(modsDir, fs::directory_options::skip_permission_denied, ec)) {
+            if (!entry.is_directory(ec)) continue;
+            std::wstring fn = entry.path().filename().wstring();
+            if (fn.empty() || fn[0] == L'.') continue;
+            for (wchar_t wc : fn) hashMix((uint64_t)wc);
+            hashMix((uint64_t)entry.last_write_time(ec).time_since_epoch().count());
+            modFolders.push_back(entry.path().wstring());
+        }
+    }
+    if (fs::exists(cfgPath)) {
+        std::error_code ec;
+        hashMix((uint64_t)fs::file_size(cfgPath, ec));
+        hashMix((uint64_t)fs::last_write_time(cfgPath, ec).time_since_epoch().count());
+    }
+#endif
     fs::path snapFile = fs::temp_directory_path() / "chitdoctor_v79.snap";
     if (!forceFull && !autoFix && fs::exists(snapFile)) {
         std::ifstream sinf(snapFile, std::ios::binary);
