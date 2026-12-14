@@ -194,6 +194,7 @@ static void SimWalkDir(const fs::path& root, std::vector<std::pair<std::string, 
     std::vector<std::pair<fs::path, std::string>> stack; stack.push_back({root, ""});
     while (!stack.empty()) {
         auto [curDir, relPrefix] = std::move(stack.back()); stack.pop_back();
+#ifdef _WIN32
         WIN32_FIND_DATAW fd{}; HANDLE hFind = FindFirstFileW((curDir / L"*").c_str(), &fd);
         if (hFind == INVALID_HANDLE_VALUE) continue;
         do {
@@ -206,6 +207,18 @@ static void SimWalkDir(const fs::path& root, std::vector<std::pair<std::string, 
             } else outFiles.push_back({std::move(rel), std::move(child)});
         } while (FindNextFileW(hFind, &fd));
         FindClose(hFind);
+#else
+        std::error_code ec;
+        for (const auto& entry : fs::directory_iterator(curDir, fs::directory_options::skip_permission_denied, ec)) {
+            fs::path child = entry.path();
+            std::string nameUtf8 = child.filename().generic_string();
+            if (nameUtf8 == "." || nameUtf8 == "..") continue;
+            std::string rel = relPrefix.empty() ? nameUtf8 : (relPrefix + "/" + nameUtf8);
+            if (entry.is_symlink(ec)) continue;
+            if (entry.is_directory(ec)) stack.push_back({std::move(child), std::move(rel)});
+            else if (entry.is_regular_file(ec)) outFiles.push_back({std::move(rel), std::move(child)});
+        }
+#endif
     }
 }
 

@@ -2177,7 +2177,39 @@ int main(int argc, char** argv) {
             return 0;
         }
         fs::path defaultMods = R"(C:\Modlists\NEMAS\mods)";
-        if (a1 == "update") { std::string uUrl = std::string("https:/") + "/https://githubusercontent.com"; std::string ps = "powershell -NoProfile -ExecutionPolicy Bypass -Command \"irm '" + uUrl + "' | iex\""; int rc = std::system(ps.c_str()); return rc == 0 ? 0 : 1; } if (a1 == "uninstall") { std::string ps = "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$d=Join-Path $env:LOCALAPPDATA 'Programs\\ChitScript';if(Test-Path $d){Remove-Item $d -Recurse -Force};$p=[Environment]::GetEnvironmentVariable('Path','User');if($p){$np=($p -split ';'|Where-Object{$_ -and $_ -ne $d})-join ';';[Environment]::SetEnvironmentVariable('Path',$np,'User')};foreach($ld in @([Environment]::GetFolderPath('Desktop'),(Join-Path ([Environment]::GetFolderPath('StartMenu')) 'Programs'))){$s=Join-Path $ld 'Chit Studio.lnk';if(Test-Path $s){Remove-Item $s -Force}};Write-Host '[UNINSTALL] Removed ChitScript cleanly.'\""; std::system(ps.c_str()); return 0; } if (a1 == "install") { wchar_t selfBuf[MAX_PATH]{}; GetModuleFileNameW(nullptr, selfBuf, MAX_PATH); fs::path selfExe(selfBuf); fs::path srcDir = selfExe.parent_path(); const char* localApp = std::getenv("LOCALAPPDATA"); fs::path dstDir = (argc >= 3) ? fs::path(argv[2]) : (localApp ? (fs::path(localApp) / "Programs" / "ChitScript") : fs::path(R"(C:\ChitScript)")); fs::create_directories(dstDir); for (const auto& f : {"chitlang.exe", "ChitScript.exe", "README.md", "CHANGELOG.md", "LICENSE"}) { if (fs::exists(srcDir / f)) fs::copy_file(srcDir / f, dstDir / f, fs::copy_options::overwrite_existing); } if (fs::exists(dstDir / "chitlang.exe")) fs::copy_file(dstDir / "chitlang.exe", dstDir / "chit.exe", fs::copy_options::overwrite_existing); std::string ps = "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$d='" + dstDir.string() + "';$p=[Environment]::GetEnvironmentVariable('Path','User');if($p -notlike '*'+$d+'*'){[Environment]::SetEnvironmentVariable('Path',$p+';'+$d,'User')};$w=New-Object -ComObject WScript.Shell;foreach($ld in @([Environment]::GetFolderPath('Desktop'),(Join-Path ([Environment]::GetFolderPath('StartMenu')) 'Programs'))){$s=$w.CreateShortcut((Join-Path $ld 'Chit Studio.lnk'));$s.TargetPath=(Join-Path $d 'ChitScript.exe');$s.WorkingDirectory=$d;$s.Save()}\""; std::system(ps.c_str()); std::puts(("[INSTALL] Installed Chit Studio & ChitScript v8.2.0 (SDK v20) -> " + dstDir.string() + " (added chit to User PATH + Desktop & Start Menu shortcuts)").c_str()); return 0; } if (a1 == "fmt") {
+#ifdef _WIN32
+        if (a1 == "update") { std::string uUrl = std::string("https:/") + "/https://githubusercontent.com"; std::string ps = "powershell -NoProfile -ExecutionPolicy Bypass -Command \"irm '" + uUrl + "' | iex\""; int rc = std::system(ps.c_str()); return rc == 0 ? 0 : 1; } if (a1 == "uninstall") { std::string ps = "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$d=Join-Path $env:LOCALAPPDATA 'Programs\\ChitScript';if(Test-Path $d){Remove-Item $d -Recurse -Force};$p=[Environment]::GetEnvironmentVariable('Path','User');if($p){$np=($p -split ';'|Where-Object{$_ -and $_ -ne $d})-join ';';[Environment]::SetEnvironmentVariable('Path',$np,'User')};foreach($ld in @([Environment]::GetFolderPath('Desktop'),(Join-Path ([Environment]::GetFolderPath('StartMenu')) 'Programs'))){$s=Join-Path $ld 'Chit Studio.lnk';if(Test-Path $s){Remove-Item $s -Force}};Write-Host '[UNINSTALL] Removed ChitScript cleanly.'\""; std::system(ps.c_str()); return 0; } if (a1 == "install") { wchar_t selfBuf[MAX_PATH]{}; GetModuleFileNameW(nullptr, selfBuf, MAX_PATH); fs::path selfExe(selfBuf); fs::path srcDir = selfExe.parent_path(); const char* localApp = std::getenv("LOCALAPPDATA"); fs::path dstDir = (argc >= 3) ? fs::path(argv[2]) : (localApp ? (fs::path(localApp) / "Programs" / "ChitScript") : fs::path(R"(C:\ChitScript)")); fs::create_directories(dstDir); for (const auto& f : {"chitlang.exe", "ChitScript.exe", "README.md", "CHANGELOG.md", "LICENSE"}) { if (fs::exists(srcDir / f)) fs::copy_file(srcDir / f, dstDir / f, fs::copy_options::overwrite_existing); } if (fs::exists(dstDir / "chitlang.exe")) fs::copy_file(dstDir / "chitlang.exe", dstDir / "chit.exe", fs::copy_options::overwrite_existing); std::string ps = "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$d='" + dstDir.string() + "';$p=[Environment]::GetEnvironmentVariable('Path','User');if($p -notlike '*'+$d+'*'){[Environment]::SetEnvironmentVariable('Path',$p+';'+$d,'User')};$w=New-Object -ComObject WScript.Shell;foreach($ld in @([Environment]::GetFolderPath('Desktop'),(Join-Path ([Environment]::GetFolderPath('StartMenu')) 'Programs'))){$s=$w.CreateShortcut((Join-Path $ld 'Chit Studio.lnk'));$s.TargetPath=(Join-Path $d 'ChitScript.exe');$s.WorkingDirectory=$d;$s.Save()}\""; std::system(ps.c_str()); std::puts(("[INSTALL] Installed Chit Studio & ChitScript v8.2.0 (SDK v20) -> " + dstDir.string() + " (added chit to User PATH + Desktop & Start Menu shortcuts)").c_str()); return 0; }
+#else
+        if (a1 == "update") {
+            std::puts("[UPDATE] Download the latest Linux release from https://github.com and run './chit install'.");
+            return 0;
+        }
+        if (a1 == "uninstall") {
+            const char* home = std::getenv("HOME");
+            fs::path binDir = home ? (fs::path(home) / ".local" / "bin") : fs::path("/usr/local/bin");
+            std::error_code ec;
+            fs::remove(binDir / "chitlang", ec);
+            fs::remove(binDir / "chit", ec);
+            std::puts(("[UNINSTALL] Removed chitlang & chit from " + binDir.string()).c_str());
+            return 0;
+        }
+        if (a1 == "install") {
+            char selfBuf[PATH_MAX]{};
+            ssize_t len = readlink("/proc/self/exe", selfBuf, sizeof(selfBuf) - 1);
+            fs::path selfExe = (len > 0) ? fs::path(std::string(selfBuf, (size_t)len)) : fs::path(argv[0]);
+            const char* home = std::getenv("HOME");
+            fs::path dstDir = (argc >= 3) ? fs::path(argv[2]) : (home ? (fs::path(home) / ".local" / "bin") : fs::path("/usr/local/bin"));
+            fs::create_directories(dstDir);
+            fs::copy_file(selfExe, dstDir / "chitlang", fs::copy_options::overwrite_existing);
+            fs::copy_file(selfExe, dstDir / "chit", fs::copy_options::overwrite_existing);
+            fs::permissions(dstDir / "chitlang", fs::perms::owner_all | fs::perms::group_read | fs::perms::group_exec | fs::perms::others_read | fs::perms::others_exec);
+            fs::permissions(dstDir / "chit", fs::perms::owner_all | fs::perms::group_read | fs::perms::group_exec | fs::perms::others_read | fs::perms::others_exec);
+            std::puts(("[INSTALL] Installed chitlang & chit -> " + dstDir.string() + " (ensure " + dstDir.string() + " is in PATH)").c_str());
+            return 0;
+        }
+       
+#endif
+        if (a1 == "fmt") {
             if (argc < 3) throw std::runtime_error("Missing <file.chit> argument");
             fs::path src = argv[2];
             if (!fs::exists(src)) throw std::runtime_error("File not found: " + src.string());
