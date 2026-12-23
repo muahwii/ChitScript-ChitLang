@@ -1,6 +1,6 @@
-param([switch]$Clean, [switch]$Package)
+﻿param([switch]$Clean, [switch]$Package)
 $ErrorActionPreference = "Stop"
-$ver = "8.2.1"
+$ver = "8.3.1"
 if ($Clean) { Remove-Item dist -Recurse -Force -ErrorAction SilentlyContinue }
 New-Item -ItemType Directory -Force -Path dist | Out-Null
 
@@ -28,6 +28,7 @@ if ($Package) {
     "$h  ChitScript-v$ver-win64.zip" | Out-File -FilePath dist\SHA256SUMS.txt -Encoding ascii
     Write-Host "[OK] Packaged $zip ($h)" -ForegroundColor Cyan
 }
+
 
 
 
