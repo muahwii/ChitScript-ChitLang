@@ -241,13 +241,22 @@ static void RunChitSimulate(const fs::path& candidateDir, const fs::path& modsDi
     }
     PathMap activeVfs; StrMap activeRecords; StrSet activePlugins; LuaBugGraph mergedGraph; PathVec activeRoots;
     if (fs::exists(cfgPath)) {
+        fs::path cfgBase = cfgPath.parent_path();
         std::ifstream cf(cfgPath, std::ios::binary); std::string line;
+        bool firstLine = true;
         while (std::getline(cf, line)) {
+            if (firstLine) {
+                firstLine = false;
+                if (line.size() >= 3 && (unsigned char)line[0] == 0xEF && (unsigned char)line[1] == 0xBB && (unsigned char)line[2] == 0xBF) line.erase(0, 3);
+            }
             std::string t = Trim(line);
             if (t.rfind("data=", 0) == 0) {
                 std::string d = Trim(t.substr(5));
                 if (d.size() >= 2 && d.front() == '"' && d.back() == '"') d = d.substr(1, d.size() - 2);
-                if (fs::exists(d) && fs::is_directory(d)) activeRoots.emplace_back(d);
+                fs::path dp(d);
+                if (dp.is_relative()) dp = cfgBase / dp;
+                std::error_code ec;
+                if (fs::exists(dp, ec) && fs::is_directory(dp, ec)) activeRoots.emplace_back(dp);
             } else if (t.rfind("content=", 0) == 0) activePlugins.insert(SimLower(Trim(t.substr(8))));
         }
     }
@@ -433,7 +442,7 @@ static void RunChitProfile(const fs::path& modsDir, const fs::path& cfgPath, con
     }
     if (!reportMd.empty()) {
         std::string md = "# ChitScript Frame-Budget Profile\n\n- " + summary + "\n\n";
-        for (size_t i = 0; i < entries.size(); ++i) md += "- #" + std::to_string(i + 1) + " [Score " + std::to_string(entries[i].score) + "] `" + entries[i].modName + "` — `" + entries[i].relPath + "`\n";
+        for (size_t i = 0; i < entries.size(); ++i) md += "- #" + std::to_string(i + 1) + " [Score " + std::to_string(entries[i].score) + "] `" + entries[i].modName + "` â€” `" + entries[i].relPath + "`\n";
         WriteTextFile(reportMd, md);
     }
 }

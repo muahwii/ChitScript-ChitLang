@@ -1,0 +1,149 @@
+# ChitScript Doctor Audit Report (v8.2.0 (SDK v20))
+
+- Summary: [DOCTOR] Hidden bugs: 0 | Scanned 16 files (auto-skipped 0 verified clean) & 147 plugins in 19ms (16 threads) | BOMs: 0 | Casing: 0 | Dead .omwscripts: 0 | Context: 0 | Missing require(): 0 | Master issues: 0 | Missing content=: 143 | VFS collisions: 0
+
+## Findings
+
+- [DOCTOR MISSING-CONTENT] distant_seafloor_2.00.esm
+- [DOCTOR MISSING-CONTENT] tamrielrebuilt.omwscripts
+- [DOCTOR MISSING-CONTENT] MaxYariScriptServices.omwscripts
+- [DOCTOR MISSING-CONTENT] Patch for Purists.esm
+- [DOCTOR MISSING-CONTENT] OAAB_Data.esm
+- [DOCTOR MISSING-CONTENT] Tamriel_Data.esm
+- [DOCTOR MISSING-CONTENT] Sky_Main.ESM
+- [DOCTOR MISSING-CONTENT] Cyr_Main.ESM
+- [DOCTOR MISSING-CONTENT] Solstheim Tomb of The Snow Prince.esm
+- [DOCTOR MISSING-CONTENT] AFFresh.esm
+- [DOCTOR MISSING-CONTENT] H3lp Yours3lf.esp
+- [DOCTOR MISSING-CONTENT] UIToolkit.omwscripts
+- [DOCTOR MISSING-CONTENT] FollowerDetectionUtil.omwscripts
+- [DOCTOR MISSING-CONTENT] FriendlierFire.omwscripts
+- [DOCTOR MISSING-CONTENT] BestFriendsForever.omwscripts
+- [DOCTOR MISSING-CONTENT] StatsWindow.ESP
+- [DOCTOR MISSING-CONTENT] StatsWindow.omwscripts
+- [DOCTOR MISSING-CONTENT] skill-evolution.omwaddon
+- [DOCTOR MISSING-CONTENT] skill-evolution.omwscripts
+- [DOCTOR MISSING-CONTENT] ncg.omwaddon
+- [DOCTOR MISSING-CONTENT] ncg.omwscripts
+- [DOCTOR MISSING-CONTENT] BetterArmorTraining.omwscripts
+- [DOCTOR MISSING-CONTENT] TR_Mainland.esm
+- [DOCTOR MISSING-CONTENT] DistantEbonTower.ESP
+- [DOCTOR MISSING-CONTENT] distant seafloor TOTSP 2.3.0 edges fix.esp
+- [DOCTOR MISSING-CONTENT] BetterBloodmoonDirections.omwaddon
+- [DOCTOR MISSING-CONTENT] Cutting Room Floor - Free Slaves.esp
+- [DOCTOR MISSING-CONTENT] artifacts.esp
+- [DOCTOR MISSING-CONTENT] BC Sounds Naturalized.esp
+- [DOCTOR MISSING-CONTENT] Helm of Tohan Naturalized.esp
+- [DOCTOR MISSING-CONTENT] Master Index Naturalized.esp
+- [DOCTOR MISSING-CONTENT] Cutting Room Floor - Characters.esp
+- [DOCTOR MISSING-CONTENT] Cutting Room Floor - Missing Persons TR.esp
+- [DOCTOR MISSING-CONTENT] Cutting Room Floor - Dead Heroes.esp
+- [DOCTOR MISSING-CONTENT] correctUV Ore Replacer_fixed.esp
+- [DOCTOR MISSING-CONTENT] LuaMultiMark.omwscripts
+- [DOCTOR MISSING-CONTENT] betterpersuasionTRPT.esp
+- [DOCTOR MISSING-CONTENT] SHOTN_BBTaP_Patch.omwaddon
+- [DOCTOR MISSING-CONTENT] AFFresh_BBTaP_Patch.omwaddon
+- [DOCTOR MISSING-CONTENT] BBTaP GMST Addon.omwaddon
+- [DOCTOR MISSING-CONTENT] BBTaP.omwscripts
+- [DOCTOR MISSING-CONTENT] Pickpocket Rebalance.omwaddon
+- [DOCTOR MISSING-CONTENT] AFFargoth.ESP
+- [DOCTOR MISSING-CONTENT] AFFA_Wilhelm.esp
+- [DOCTOR MISSING-CONTENT] AFFA_Wilhelm_TopicFix.esp
+- [DOCTOR MISSING-CONTENT] Red Wisdom.esp
+- [DOCTOR MISSING-CONTENT] The Popular Plague.esp
+- [DOCTOR MISSING-CONTENT] The Popular Plague.omwscripts
+- [DOCTOR MISSING-CONTENT] RUN.omwscripts
+- [DOCTOR MISSING-CONTENT] Containers Animated.esp
+- [DOCTOR MISSING-CONTENT] RPNR_Library.ESP
+- [DOCTOR MISSING-CONTENT] Cutting Room Floor - Extra Orders.esp
+- [DOCTOR MISSING-CONTENT] Cutting Room Floor - Quests.esp
+- [DOCTOR MISSING-CONTENT] Cutting Room Floor - Items TR.esp
+- [DOCTOR MISSING-CONTENT] nopopup-chargen.esp
+- [DOCTOR MISSING-CONTENT] Traveling_Guar_Riders.ESP
+- [DOCTOR MISSING-CONTENT] Traveling_Guar_Riders_TR.ESP
+- [DOCTOR MISSING-CONTENT] Cutting Room Floor - Voice Lines.esp
+- [DOCTOR MISSING-CONTENT] VoV OpenMW.omwscripts
+- [DOCTOR MISSING-CONTENT] VoV OpenMW.omwscripts.esp
+- [DOCTOR MISSING-CONTENT] VoiceoftheNerevarine.omwscripts
+- [DOCTOR MISSING-CONTENT] VoiceoftheNerevarine.omwscripts.esp
+- [DOCTOR MISSING-CONTENT] Meteor.esp
+- [DOCTOR MISSING-CONTENT] GITD_Telvanni_Dormers.ESP
+- [DOCTOR MISSING-CONTENT] GITD_WL_RR_Interiors.esp
+- [DOCTOR MISSING-CONTENT] MorrowindInteriorsProject_TR.ESP
+- [DOCTOR MISSING-CONTENT] shield-unequipper.omwscripts
+- [DOCTOR MISSING-CONTENT] Missing snow armor.esp
+- [DOCTOR MISSING-CONTENT] TOTSP TD Content Integration.esp
+- [DOCTOR MISSING-CONTENT] TOTSP_Patch_for_Purists_5.0.6.esp
+- [DOCTOR MISSING-CONTENT] TOTSP_Forceful_Travel_NPC_Override.ESP
+- [DOCTOR MISSING-CONTENT] Immersive Mournhold.esp
+- [DOCTOR MISSING-CONTENT] Immersive Mournhold Corner Tower Remover Patch.esp
+- [DOCTOR MISSING-CONTENT] distant-fixes-lua-edition.omwscripts
+- [DOCTOR MISSING-CONTENT] RepopulatedCreatures.ESP
+- [DOCTOR MISSING-CONTENT] RepopulatedCreatures_DialogueEdits.ESP
+- [DOCTOR MISSING-CONTENT] TR_BCOM_Patch.ESP
+- [DOCTOR MISSING-CONTENT] Province_Cyrodiil_BCOM_patch.ESP
+- [DOCTOR MISSING-CONTENT] Beautiful cities of Morrowind.ESP
+- [DOCTOR MISSING-CONTENT] veg-TotW-books-MSrestored.esp
+- [DOCTOR MISSING-CONTENT] Solstheim Interior Overhaul Project.ESP
+- [DOCTOR MISSING-CONTENT] Cliff_racer_restored.ESP
+- [DOCTOR MISSING-CONTENT] BCoM_Maar_Gan.ESP
+- [DOCTOR MISSING-CONTENT] BCOM_Vanilla_Skar.ESP
+- [DOCTOR MISSING-CONTENT] BCOM_pathgrid_reset.ESP
+- [DOCTOR MISSING-CONTENT] Cutting Room Floor - Herders.esp
+- [DOCTOR MISSING-CONTENT] Cutting Room Floor - Ald Redaynia.esp
+- [DOCTOR MISSING-CONTENT] Cutting Room Floor - Ald-ruhn Underground.esp
+- [DOCTOR MISSING-CONTENT] Cutting Room Floor - Snow Prince.esp
+- [DOCTOR MISSING-CONTENT] TR_Dra-Vashai-V3.esp
+- [DOCTOR MISSING-CONTENT] Expansion Delay.ESP
+- [DOCTOR MISSING-CONTENT] Tel Branora Expansion.ESP
+- [DOCTOR MISSING-CONTENT] Tales of Tel Branora.esp
+- [DOCTOR MISSING-CONTENT] state-based-magicka-regen.omwscripts
+- [DOCTOR MISSING-CONTENT] animated-levitation.omwscripts
+- [DOCTOR MISSING-CONTENT] FatigueSpeedAndCarryWeightRebalance.omwaddon
+- [DOCTOR MISSING-CONTENT] smart-ammo.omwscripts
+- [DOCTOR MISSING-CONTENT] DynamicTimescale.omwscripts
+- [DOCTOR MISSING-CONTENT] signpost-fast-travel.omwaddon
+- [DOCTOR MISSING-CONTENT] signpost-fast-travel.omwscripts
+- [DOCTOR MISSING-CONTENT] harvest-lights.omwscripts
+- [DOCTOR MISSING-CONTENT] action-camera-swap.omwscripts
+- [DOCTOR MISSING-CONTENT] Perfect Placement.omwscripts
+- [DOCTOR MISSING-CONTENT] bound-balance.omwaddon
+- [DOCTOR MISSING-CONTENT] bound-balance.omwscripts
+- [DOCTOR MISSING-CONTENT] go-home.omwscripts
+- [DOCTOR MISSING-CONTENT] go-home-locking-doors.omwscripts
+- [DOCTOR MISSING-CONTENT] pause-control.omwscripts
+- [DOCTOR MISSING-CONTENT] bcomxpfp.omwaddon
+- [DOCTOR MISSING-CONTENT] OAAB_Data.omwscripts
+- [DOCTOR MISSING-CONTENT] fresh-loot.omwscripts
+- [DOCTOR MISSING-CONTENT] fresh-loot-restoration.omwaddon
+- [DOCTOR MISSING-CONTENT] FairCare.omwscripts
+- [DOCTOR MISSING-CONTENT] TakeCover.omwscripts
+- [DOCTOR MISSING-CONTENT] dayspassedfix.omwaddon
+- [DOCTOR MISSING-CONTENT] IronFistForOpenMW.omwscripts
+- [DOCTOR MISSING-CONTENT] BullseyeGMSTs.omwaddon
+- [DOCTOR MISSING-CONTENT] Bullseye.omwscripts
+- [DOCTOR MISSING-CONTENT] ArrowStick.omwscripts
+- [DOCTOR MISSING-CONTENT] MoveLikeThis.omwscripts
+- [DOCTOR MISSING-CONTENT] ngardencgdescription.omwaddon
+- [DOCTOR MISSING-CONTENT] ngarde.omwscripts
+- [DOCTOR MISSING-CONTENT] SneakIsGoodNow.omwaddon
+- [DOCTOR MISSING-CONTENT] SneakIsGoodNow.omwscripts
+- [DOCTOR MISSING-CONTENT] SneakFatigueDrain.omwscripts
+- [DOCTOR MISSING-CONTENT] friendly-autosave.omwscripts
+- [DOCTOR MISSING-CONTENT] LightHotkey.omwscripts
+- [DOCTOR MISSING-CONTENT] convenient-thief-tools.omwscripts
+- [DOCTOR MISSING-CONTENT] SME - Actor UI and Healthbar.omwscripts
+- [DOCTOR MISSING-CONTENT] Horizontal Compass.omwscripts
+- [DOCTOR MISSING-CONTENT] HUDweaponCharge.omwscripts
+- [DOCTOR MISSING-CONTENT] BetterBars.omwscripts
+- [DOCTOR MISSING-CONTENT] S3maphore.esp
+- [DOCTOR MISSING-CONTENT] momw-lua-settings-JBM.omwscripts
+- [DOCTOR MISSING-CONTENT] TheMananautsMessage.ESP
+- [DOCTOR MISSING-CONTENT] delta-merged.omwaddon
+- [DOCTOR MISSING-CONTENT] deleted_groundcover.omwaddon
+- [DOCTOR MISSING-CONTENT] Lumenaire.omwaddon
+- [DOCTOR MISSING-CONTENT] ReAnimation_API.omwscripts
+- [DOCTOR MISSING-CONTENT] ReAnimation_API.omwscripts.esp
+- [DOCTOR MISSING-CONTENT] ReAnimation_v3.omwscripts.esp
+- [DOCTOR MISSING-CONTENT] ReAnimation_v3.omwscripts
+- [DOCTOR MISSING-CONTENT] ArrowDeflect.omwscripts

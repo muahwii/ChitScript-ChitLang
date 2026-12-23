@@ -514,7 +514,7 @@ static void UpdateCursorStatus() {
     SendMessageA(g_hCode, EM_EXGETSEL, 0, (LPARAM)&cr);
     LRESULT ln = SendMessageA(g_hCode, EM_EXLINEFROMCHAR, 0, (LPARAM)cr.cpMin);
     LRESULT lineStart = SendMessageA(g_hCode, EM_LINEINDEX, (WPARAM)ln, 0);
-    std::string st = "  Ln " + std::to_string((long)ln + 1) + ", Col " + std::to_string((long)(cr.cpMin - lineStart) + 1) + "   |   ChitLang v8.2.0 (SDK v20) (Pure C++20)   |   Ctrl+S Save | Ctrl+F Find | Ctrl+L Lint | F5 Build & Launch";
+    std::string st = "  Ln " + std::to_string((long)ln + 1) + ", Col " + std::to_string((long)(cr.cpMin - lineStart) + 1) + "   |   ChitLang v8.2.1 (SDK v20) (Pure C++20)   |   Ctrl+S Save | Ctrl+F Find | Ctrl+L Lint | F5 Build & Launch";
     SetWindowTextA(g_hStatus, st.c_str());
 }
 
@@ -660,7 +660,7 @@ static void ParseScanSummaryForUser(const std::string& out, bool wasFix) {
 static void StartAnimatedScan(HWND hWnd, const std::string& flags) {
     if (g_scanRunning.load()) return;
     SyncActiveProfileSelection();
-    if (g_selCfgPath.empty() || !fs::exists(g_selCfgPath)) { MessageBoxA(hWnd, "Click 'Switch Modlist...' in the bottom-left sidebar to select openmw.cfg.", "Chit Studio — Health Check", MB_OK | MB_ICONWARNING); return; }
+    if (g_selCfgPath.empty() || !fs::exists(g_selCfgPath)) { MessageBoxA(hWnd, "Click 'Switch Modlist...' in the bottom-left sidebar to select openmw.cfg.", "Chit Studio â€” Health Check", MB_OK | MB_ICONWARNING); return; }
     g_scanState = 1; g_scanPct = 4.0f; g_scanAngle = 0.0f; g_scanRunning.store(true);
     SyncHealthButtonsVisibility(); InvalidateRect(hWnd, nullptr, TRUE); QueryPerformanceFrequency(&g_qpcFreq); QueryPerformanceCounter(&g_qpcLast); SetTimer(hWnd, 2, 4, nullptr);
     fs::path mDir = g_selModsDir, cPath = g_selCfgPath;
@@ -897,7 +897,7 @@ return DefWindowProcA(hWnd, msg, wParam, lParam);
     wc.lpszClassName = "ChitScriptNativeGuiClass";
     RegisterClassExA(&wc);
 
-    g_hWnd = CreateWindowExA(0, wc.lpszClassName, "Chit Studio v8.2.0 (SDK v20) — OpenMW Modlist Health & ChitScript IDE",
+    g_hWnd = CreateWindowExA(0, wc.lpszClassName, "Chit Studio v8.2.1 (SDK v20) â€” OpenMW Modlist Health & ChitScript IDE",
         WS_POPUP | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_CLIPCHILDREN, CW_USEDEFAULT, CW_USEDEFAULT, 1040, 740, nullptr, nullptr, hInst, nullptr);
     ShowWindow(g_hWnd, nCmdShow);
     UpdateWindow(g_hWnd);
